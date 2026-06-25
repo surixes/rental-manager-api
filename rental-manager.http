@@ -1,0 +1,130 @@
+@host = http://localhost:5210
+
+### Посмотреть тестовых арендаторов из SeedData
+GET {{host}}/api/customers
+Accept: application/json
+
+### Посмотреть тестовое оборудование из SeedData
+GET {{host}}/api/equipment
+Accept: application/json
+
+### Посмотреть тестовые аренды: одна активная, одна возвращенная с просрочкой
+GET {{host}}/api/rentals
+Accept: application/json
+
+### Посмотреть платежи
+GET {{host}}/api/payments
+Accept: application/json
+
+### Получить активную аренду из тестовых данных
+GET {{host}}/api/rentals/cccccccc-cccc-cccc-cccc-ccccccccccc1
+Accept: application/json
+
+### Скачать акт активной аренды из тестовых данных
+GET {{host}}/api/rentals/cccccccc-cccc-cccc-cccc-ccccccccccc1/act
+Accept: text/plain
+
+### Получить историю Ивана Петрова
+GET {{host}}/api/customers/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1/rental-history
+Accept: application/json
+
+### Вернуть активную тестовую аренду с просрочкой и повреждением
+POST {{host}}/api/rentals/cccccccc-cccc-cccc-cccc-ccccccccccc1/return
+Content-Type: application/json
+
+{
+  "returnedAtUtc": "2026-06-10T12:00:00Z",
+  "damageFee": 1200,
+  "returnComment": "Оборудование возвращено с задержкой, на корпусе есть царапина."
+}
+
+### Проверить аренду после возврата: появятся overdueDays, penaltyAmount, finalAmount
+GET {{host}}/api/rentals/cccccccc-cccc-cccc-cccc-ccccccccccc1
+Accept: application/json
+
+### Пример 400: камера находится на обслуживании и недоступна для аренды
+POST {{host}}/api/rentals
+Content-Type: application/json
+
+{
+  "customerId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb3",
+  "startsAtUtc": "2026-06-01T10:00:00Z",
+  "dueAtUtc": "2026-06-03T10:00:00Z",
+  "items": [
+    {
+      "equipmentId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3",
+      "quantity": 1
+    }
+  ]
+}
+
+### Пример 400: запрошено больше ноутбуков, чем доступно
+POST {{host}}/api/rentals
+Content-Type: application/json
+
+{
+  "customerId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb3",
+  "startsAtUtc": "2026-06-01T10:00:00Z",
+  "dueAtUtc": "2026-06-04T10:00:00Z",
+  "items": [
+    {
+      "equipmentId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1",
+      "quantity": 99
+    }
+  ]
+}
+
+### Пример 404
+GET {{host}}/api/customers/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+### Создать нового арендатора вручную
+POST {{host}}/api/customers
+Content-Type: application/json
+
+{
+  "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb4",
+  "fullName": "Мария Кузнецова",
+  "email": "maria.kuznetsova@example.com",
+  "phone": "+7 900 444-55-66",
+  "reliabilityScore": 97
+}
+
+### Создать новую аренду вручную: будет скидка 5%, оборудование спишется со склада, создастся платеж
+POST {{host}}/api/rentals
+Content-Type: application/json
+
+{
+  "id": "cccccccc-cccc-cccc-cccc-ccccccccccc4",
+  "customerId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb4",
+  "startsAtUtc": "2026-06-01T10:00:00Z",
+  "dueAtUtc": "2026-06-05T10:00:00Z",
+  "items": [
+    {
+      "equipmentId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2",
+      "quantity": 1
+    },
+    {
+      "equipmentId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa4",
+      "quantity": 2
+    }
+  ]
+}
+
+### Отправить проектор на обслуживание
+POST {{host}}/api/equipment/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2/maintenance
+Content-Type: application/json
+
+{
+  "reason": "Плановая чистка оптики после возврата",
+  "estimatedCost": 2500
+}
+
+### Завершить обслуживание
+POST {{host}}/api/equipment/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2/finish-maintenance
+Content-Type: application/json
+
+{
+  "resultComment": "Оптика очищена, оборудование исправно.",
+  "actualCost": 2300
+}
